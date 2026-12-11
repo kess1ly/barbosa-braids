@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0908">
+  <title>Barbosa Braids</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,800&family=Permanent+Marker&display=swap" rel="stylesheet">
+</head>
+<body class="travado">
+
+  <!-- ========== INTRO ========== -->
+  <div id="intro">
+    <button class="pular" id="pular" type="button">Pular</button>
+
+    <div class="cartaz c1"><i class="fita"></i><canvas></canvas></div>
+    <div class="cartaz c2"><i class="fita"></i><canvas></canvas></div>
+    <div class="cartaz c3"><i class="fita"></i><canvas></canvas></div>
+
+    <div class="centro">
+      <svg class="fio" viewBox="0 0 440 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 9 C 40 -4, 80 22, 120 9 S 200 -4, 240 9 S 320 22, 360 9 S 420 -2, 438 9"/></svg>
+      <h1 id="marca" aria-label="Barbosa Braids"></h1>
+      <svg class="fio" viewBox="0 0 440 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 9 C 40 22, 80 -4, 120 9 S 200 22, 240 9 S 320 -4, 360 9 S 420 20, 438 9"/></svg>
+      <p class="tag" id="tag" style="margin-top:22px">trança é raiz</p>
+      <button class="entrar" id="entrar" type="button">Ver os trabalhos</button>
+    </div>
+
+    <div class="cortina"></div>
+  </div>
+
+  <!-- ========== SITE ========== -->
+  <header class="topo">
+    <a class="logo" href="#inicio">BARBOSA BRAIDS</a>
+    <nav>
+      <a href="#galeria">Trabalhos</a>
+      <a href="#" class="zap-link" data-zap>Agendar</a>
+    </nav>
+  </header>
+
+  <main id="pagina">
+    <section class="hero" id="inicio">
+      <p class="marcador">trança é raiz</p>
+      <h2>SUA COROA,<br>SUA<br>IDENTIDADE.</h2>
+      <div class="botoes">
+        <a class="btn btn-ouro" href="#galeria">Ver os trabalhos</a>
+        <a class="btn btn-borda" href="#" data-zap>Agendar pelo WhatsApp</a>
+      </div>
+    </section>
+
+    <section class="galeria" id="galeria">
+      <h3>TRABALHOS</h3>
+      <p class="sub">Toque num cartaz para ver os detalhes.</p>
+      <div class="grade" id="grade"></div>
+    </section>
+
+    <section class="final">
+      <h3>BORA TRANÇAR?</h3>
+      <a class="btn btn-ouro" href="#" data-zap>Agendar pelo WhatsApp</a>
+      <p class="rodape">© Barbosa Braids</p>
+    </section>
+  </main>
+
+  <!-- ========== PAINEL DO TRABALHO ========== -->
+  <div id="painel" class="painel" aria-hidden="true">
+    <div class="painel-fundo" data-fechar></div>
+    <div class="painel-caixa" role="dialog" aria-modal="true" aria-labelledby="p-nome">
+      <button class="painel-x" type="button" data-fechar aria-label="Fechar">×</button>
+      <div class="painel-foto" id="p-foto"></div>
+      <div class="painel-texto">
+        <h4 id="p-nome"></h4>
+        <p id="p-desc"></p>
+        <ul class="infos">
+          <li><span>Duração</span><b id="p-tempo"></b></li>
+          <li><span>Valor</span><b id="p-preco"></b></li>
+        </ul>
+        <a class="btn btn-ouro btn-cheio" id="p-zap" href="#">Agendar este estilo</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
