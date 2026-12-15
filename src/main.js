@@ -19,12 +19,16 @@ document.querySelectorAll("[data-zap]").forEach(a => {
 const grade = $("grade");
 
 // Aceita tanto a linha do Supabase quanto os estilos iniciais (padrao.js)
+// "A combinar" e "Sob consulta" são os valores antigos de quando nada foi preenchido: não mostramos.
+const VAZIOS = ["a combinar", "sob consulta"];
+const limpo = v => (v && !VAZIOS.includes(String(v).trim().toLowerCase()) ? String(v).trim() : "");
+
 function normalizar(t) {
   return {
     nome: t.nome,
     desc: t.descricao ?? t.desc ?? "",
-    tempo: t.tempo || "A combinar",
-    preco: t.preco || "Sob consulta",
+    tempo: limpo(t.tempo),
+    preco: limpo(t.preco),
     src: t.foto_url || (t.foto ? `/fotos/${t.foto}.jpg` : "")
   };
 }
@@ -47,15 +51,23 @@ function colocarFoto(caixa, marca, t, largura, altura, urgente) {
 
 function montarGaleria(itens) {
   grade.textContent = "";
-  itens.forEach(t => {
+  const aparecer = "IntersectionObserver" in window && !reduz
+    ? new IntersectionObserver((vistos, obs) => vistos.forEach(v => {
+        if (v.isIntersecting) { v.target.classList.add("vis"); obs.unobserve(v.target); }
+      }), { rootMargin: "0px 0px -8% 0px" })
+    : null;
+
+  itens.forEach((t, i) => {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "card";
-    card.innerHTML = `<i class="fita"></i><div class="foto"></div><b></b><small>ver detalhes</small>`;
+    card.innerHTML = `<i class="fita"></i><div class="foto"></div><span class="nome"><b></b><span class="mais" aria-hidden="true">+</span></span>`;
     card.querySelector("b").textContent = t.nome;
+    card.style.transitionDelay = (i % 2) * 90 + "ms";
     colocarFoto(card.querySelector(".foto"), card, t, 450, 560, false);
     card.addEventListener("click", () => abrir(t, card));
     grade.appendChild(card);
+    if (aparecer) aparecer.observe(card); else card.classList.add("vis");
   });
 }
 
@@ -74,8 +86,21 @@ function abrir(t, origem) {
   ultimoFoco = origem;
   $("p-nome").textContent = t.nome;
   $("p-desc").textContent = t.desc;
-  $("p-tempo").textContent = t.tempo;
-  $("p-preco").textContent = t.preco;
+  $("p-desc").hidden = !t.desc;
+  const chips = $("p-chips");
+  chips.textContent = "";
+  [["Duração", t.tempo], ["Valor", t.preco]].forEach(([rotulo, valor]) => {
+    if (!valor) return;
+    const c = document.createElement("div");
+    c.className = "chip";
+    const s = document.createElement("small");
+    s.textContent = rotulo;
+    const b = document.createElement("b");
+    b.textContent = valor;
+    c.append(s, b);
+    chips.append(c);
+  });
+  chips.hidden = !chips.children.length;
   $("p-zap").href = zap(`Oi! Quero agendar ${t.nome}.`);
   $("p-zap").target = "_blank";
   $("p-zap").rel = "noopener";
@@ -101,6 +126,23 @@ painel.querySelectorAll("[data-fechar]").forEach(el => el.addEventListener("clic
 addEventListener("keydown", e => {
   if (e.key === "Escape" && painel.classList.contains("aberto")) fechar();
 });
+
+/* ---------- topo e botão flutuante do WhatsApp ---------- */
+const topo = $("topo"), flut = $("zap-flut"), hero = $("inicio"), final = $("final");
+let esperando = false;
+function aoRolar() {
+  esperando = false;
+  const y = scrollY;
+  topo.classList.toggle("solido", y > 24);
+  const passouHero = y > hero.offsetHeight * 0.6;
+  const noFinal = final.getBoundingClientRect().top < innerHeight * 0.8;
+  const mostrar = passouHero && !noFinal;
+  flut.classList.toggle("mostra", mostrar);
+  flut.tabIndex = mostrar ? 0 : -1;
+}
+addEventListener("scroll", () => { if (!esperando) { esperando = true; requestAnimationFrame(aoRolar); } }, { passive: true });
+addEventListener("resize", aoRolar);
+aoRolar();
 
 /* =====================================================
    INTRO

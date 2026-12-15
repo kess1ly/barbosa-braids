@@ -4,6 +4,29 @@ import { PADRAO } from "./padrao.js";
 
 const raiz = document.getElementById("raiz");
 
+/* ---------- utilidades ---------- */
+const VAZIOS = ["a combinar", "sob consulta"]; // valores antigos: tratamos como "não preenchido"
+const limpo = v => (v && !VAZIOS.includes(String(v).trim().toLowerCase()) ? String(v).trim() : "");
+
+const ICONES = {
+  editar: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  olho: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  olhoOff: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/>',
+  lixo: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/>',
+  esq: '<path d="M15 18l-6-6 6-6"/>',
+  dir: '<path d="M9 18l6-6-6-6"/>',
+  x: '<path d="M18 6L6 18M6 6l12 12"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
+  camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'
+};
+function ic(nome) {
+  const s = document.createElement("span");
+  s.className = "ic";
+  s.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nome]}</svg>`;
+  return s;
+}
+
 function el(tag, props = {}, ...filhos) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -15,8 +38,29 @@ function el(tag, props = {}, ...filhos) {
   return e;
 }
 
-function campo(rotulo, entrada) {
-  return el("label", { class: "campo" }, el("span", {}, rotulo), entrada);
+let tAviso;
+function aviso(msg, erro = false) {
+  let t = document.getElementById("toast");
+  if (!t) { t = el("div", { id: "toast", role: "status" }); document.body.append(t); }
+  t.textContent = msg;
+  t.className = "toast" + (erro ? " erro" : "") + " on";
+  clearTimeout(tAviso);
+  tAviso = setTimeout(() => t.classList.remove("on"), 3200);
+}
+
+function confirmar(titulo, texto, rotulo = "Apagar") {
+  if (typeof HTMLDialogElement === "undefined") return Promise.resolve(confirm(texto));
+  return new Promise(ok => {
+    const d = el("dialog", { class: "dlg" },
+      el("h2", {}, titulo),
+      el("p", {}, texto),
+      el("div", { class: "dlg-acoes" },
+        el("button", { class: "btn sec", type: "button", onclick: () => d.close("nao") }, "Cancelar"),
+        el("button", { class: "btn perigo", type: "button", onclick: () => d.close("sim") }, rotulo)));
+    d.addEventListener("close", () => { d.remove(); ok(d.returnValue === "sim"); });
+    document.body.append(d);
+    d.showModal();
+  });
 }
 
 /* ---------- foto: reduz e converte antes de enviar (site leve) ---------- */
@@ -33,33 +77,68 @@ async function reduzir(arquivo) {
   return b;
 }
 
-/* ---------- telas ---------- */
+/* ---------- peças de tela ---------- */
+function topo() {
+  return el("header", { class: "topo" },
+    el("div", { class: "marca" }, el("span", { class: "selo" }, "BB"), "PAINEL"),
+    el("button", { class: "sair", type: "button", onclick: () => { api.sair(); telaLogin(); } }, ic("sair"), "Sair"));
+}
+
+function ib(icone, rotulo, fn, { perigo = false, off = false, ok = "" } = {}) {
+  const b = el("button", { type: "button", class: "ib" + (perigo ? " perigo" : ""), title: rotulo, "aria-label": rotulo }, ic(icone));
+  b.disabled = off;
+  b.addEventListener("click", () => executar(b, fn, ok));
+  return b;
+}
+
+// roda uma ação, atualiza a lista e avisa; trata sessão vencida e erros
+async function executar(botao, fn, okMsg = "") {
+  if (botao) botao.disabled = true;
+  try {
+    if ((await fn()) === false) { if (botao) botao.disabled = false; return; }
+    await telaLista();
+    if (okMsg) aviso(okMsg);
+  } catch (x) {
+    if (x.sessao) return telaLogin(x.message);
+    if (botao) botao.disabled = false;
+    aviso(x.message, true);
+  }
+}
+
+/* ---------- login ---------- */
 function telaLogin(msg = "") {
-  const erro = el("p", { class: "erro", role: "alert" }, msg);
-  const email = el("input", { type: "email", required: true, autocomplete: "username", placeholder: "E-mail" });
-  const senha = el("input", { type: "password", required: true, autocomplete: "current-password", placeholder: "Senha" });
-  const btn = el("button", { class: "btn", type: "submit" }, "Entrar");
+  const erro = el("p", { class: "msg erro", role: "alert" }, msg);
+  const email = el("input", { type: "email", required: true, autocomplete: "username", placeholder: "E-mail", "aria-label": "E-mail" });
+  const senha = el("input", { type: "password", required: true, autocomplete: "current-password", placeholder: "Senha", "aria-label": "Senha" });
+  const olho = el("button", { type: "button", class: "olho", "aria-label": "Mostrar senha", onclick: () => {
+    const ver = senha.type === "password";
+    senha.type = ver ? "text" : "password";
+    olho.replaceChildren(ic(ver ? "olhoOff" : "olho"));
+    olho.setAttribute("aria-label", ver ? "Esconder senha" : "Mostrar senha");
+  } }, ic("olho"));
+  const btn = el("button", { class: "btn cheio", type: "submit" }, "Entrar");
   const form = el("form", {
-    class: "caixa",
+    class: "login",
     onsubmit: async e => {
       e.preventDefault();
       btn.disabled = true; erro.textContent = "";
       try { await api.entrar(email.value.trim(), senha.value); await telaLista(); }
       catch (x) { erro.textContent = x.message; btn.disabled = false; }
     }
-  }, el("h1", {}, "Entrar"), email, senha, erro, btn);
-  raiz.replaceChildren(el("div", { class: "centro" }, form));
+  },
+    el("span", { class: "selo" }, "BB"),
+    el("h1", {}, "Entrar"),
+    el("p", { class: "sub" }, "Área restrita da Barbosa Braids."),
+    email,
+    el("div", { class: "senha" }, senha, olho),
+    erro, btn);
+  raiz.replaceChildren(el("div", { class: "entrada" }, form));
 }
 
-function topo(titulo) {
-  return el("div", { class: "topo" },
-    el("h1", {}, titulo),
-    el("button", { class: "mini", type: "button", onclick: () => { api.sair(); telaLogin(); } }, "Sair"));
-}
-
+/* ---------- lista ---------- */
 async function mover(lista, i, d) {
   const j = i + d;
-  if (j < 0 || j >= lista.length) return;
+  if (j < 0 || j >= lista.length) return false;
   const nova = [...lista];
   [nova[i], nova[j]] = [nova[j], nova[i]];
   for (let k = 0; k < nova.length; k++) {
@@ -67,121 +146,176 @@ async function mover(lista, i, d) {
   }
 }
 
-async function telaLista(aviso = "") {
+async function tirarFoto(t) {
+  const sim = await confirmar("Remover a foto?",
+    `Só a foto de "${t.nome}" será apagada. O trabalho continua no site, com uma imagem de trança no lugar.`, "Remover foto");
+  if (!sim) return false;
+  await api.atualizar(t.id, { foto_url: null });
+  api.apagarFoto(t.foto_url).catch(() => {});
+}
+
+async function telaLista() {
   raiz.replaceChildren(el("p", { class: "carregando" }, "Carregando…"));
   let lista;
   try { lista = await api.listar(); }
   catch (e) {
     if (e.sessao) return telaLogin(e.message);
-    raiz.replaceChildren(topo("Trabalhos"), el("p", { class: "erro" }, e.message));
+    raiz.replaceChildren(topo(), el("p", { class: "msg erro" }, e.message));
     return;
   }
 
-  const falhou = x => (x.sessao ? telaLogin(x.message) : alert(x.message));
-  const acao = (rotulo, fn, { perigo = false, desligado = false } = {}) => {
-    const b = el("button", {
-      type: "button", class: "mini" + (perigo ? " perigo" : ""),
-      onclick: async () => {
-        b.disabled = true;
-        try { await fn(); await telaLista(); } catch (x) { b.disabled = false; falhou(x); }
-      }
-    }, rotulo);
-    b.disabled = desligado;
-    return b;
-  };
+  const itens = lista.map((t, i) => {
+    const xFoto = t.foto_url
+      ? el("button", { type: "button", class: "x-foto", title: "Remover só a foto", "aria-label": "Remover só a foto" }, ic("x"))
+      : null;
+    if (xFoto) xFoto.addEventListener("click", () => executar(xFoto, () => tirarFoto(t), "Foto removida."));
 
-  const itens = lista.map((t, i) =>
-    el("li", { class: "item" + (t.ativo ? "" : " oculto") },
-      el("div", { class: "mini-foto" }, t.foto_url ? el("img", { src: t.foto_url, alt: "", loading: "lazy" }) : "sem foto"),
-      el("div", { class: "info" }, el("b", {}, t.nome), el("small", {}, t.ativo ? "Visível no site" : "Oculto no site")),
+    const detalhes = [limpo(t.tempo), limpo(t.preco)].filter(Boolean).join(" · ");
+    return el("li", { class: "item" + (t.ativo ? "" : " off") },
+      el("div", { class: "thumb" },
+        t.foto_url ? el("img", { src: t.foto_url, alt: "", loading: "lazy" }) : el("span", { class: "sem" }, ic("camera")),
+        xFoto),
+      el("div", { class: "info" },
+        el("b", {}, t.nome),
+        el("span", { class: "estado" + (t.ativo ? "" : " off") }, t.ativo ? "Visível no site" : "Oculto no site"),
+        detalhes ? el("span", { class: "det" }, detalhes) : null),
       el("div", { class: "acoes" },
-        acao("▲", () => mover(lista, i, -1), { desligado: i === 0 }),
-        acao("▼", () => mover(lista, i, 1), { desligado: i === lista.length - 1 }),
-        el("button", { type: "button", class: "mini", onclick: () => telaForm(t) }, "Editar"),
-        acao(t.ativo ? "Ocultar" : "Mostrar", () => api.atualizar(t.id, { ativo: !t.ativo })),
-        acao("Apagar", async () => {
-          if (!confirm(`Apagar "${t.nome}"? Não dá para desfazer.`)) throw new Error("Cancelado.");
+        el("button", { type: "button", class: "btn sec", onclick: () => telaForm(t) }, ic("editar"), "Editar"),
+        ib("esq", "Mover para antes", () => mover(lista, i, -1), { off: i === 0 }),
+        ib("dir", "Mover para depois", () => mover(lista, i, 1), { off: i === lista.length - 1 }),
+        ib(t.ativo ? "olho" : "olhoOff", t.ativo ? "Ocultar do site" : "Mostrar no site",
+          () => api.atualizar(t.id, { ativo: !t.ativo }), { ok: t.ativo ? "Ocultado do site." : "Visível no site." }),
+        ib("lixo", "Apagar trabalho", async () => {
+          const sim = await confirmar("Apagar o trabalho?", `"${t.nome}" e a foto dele serão apagados. Não dá para desfazer.`);
+          if (!sim) return false;
           await api.apagar(t);
-        }, { perigo: true }))));
-
-  const barra = el("div", { class: "barra" },
-    el("button", { class: "btn cheio", type: "button", onclick: () => telaForm() }, "+ Novo trabalho"));
+        }, { perigo: true, ok: "Trabalho apagado." })));
+  });
 
   let vazio = null;
   if (!lista.length) {
-    vazio = el("div", { class: "barra" },
-      el("p", { class: "aviso" }, "Ainda não há trabalhos cadastrados. Por enquanto o site mostra os 8 estilos iniciais."),
-      acao("Criar os 8 estilos iniciais para editar", () =>
-        api.criar(PADRAO.map((p, i) => ({ nome: p.nome, descricao: p.desc, ordem: i + 1 })))));
-    vazio.lastChild.className = "btn borda cheio";
+    const importar = el("button", { type: "button", class: "btn sec cheio" }, "Criar os 8 estilos iniciais");
+    importar.addEventListener("click", () => executar(importar,
+      () => api.criar(PADRAO.map((p, i) => ({ nome: p.nome, descricao: p.desc, ordem: i + 1 }))), "Estilos criados."));
+    vazio = el("div", { class: "vazio-lista" },
+      el("p", {}, "Ainda não há trabalhos cadastrados. Por enquanto o site mostra os 8 estilos iniciais."),
+      importar);
   }
 
   raiz.replaceChildren(...[
-    topo("Trabalhos"),
-    aviso ? el("p", { class: "aviso" }, aviso) : null,
-    barra,
+    topo(),
+    el("div", { class: "titulo" }, el("h1", {}, "Trabalhos"), el("span", { class: "contagem" }, String(lista.length))),
+    el("button", { class: "btn cheio novo", type: "button", onclick: () => telaForm() }, ic("mais"), "Novo trabalho"),
     vazio,
-    el("ul", { class: "lista" }, itens)
+    itens.length ? el("ul", { class: "lista" }, itens) : null
   ].filter(Boolean));
 }
 
+/* ---------- formulário ---------- */
 function telaForm(t = null) {
+  const atual = t?.foto_url || "";
+  let arquivo = null;     // foto nova escolhida
+  let remover = false;    // apagar a foto que já existe
+  let url = "";
+
   const nome = el("input", { type: "text", required: true, maxlength: 60, value: t?.nome || "", placeholder: "Ex.: Box Braids" });
   const desc = el("textarea", { rows: 4, maxlength: 400, placeholder: "Conte um pouco sobre esse estilo" }, t?.descricao || "");
-  const tempo = el("input", { type: "text", maxlength: 40, value: t?.tempo || "", placeholder: "Ex.: 5 a 7 horas" });
-  const preco = el("input", { type: "text", maxlength: 40, value: t?.preco || "", placeholder: "Ex.: a partir de R$ 250" });
-  const previa = el("div", { class: "previa" }, t?.foto_url ? el("img", { src: t.foto_url, alt: "" }) : "Nenhuma foto");
-  const arquivo = el("input", {
-    type: "file", accept: "image/*",
-    onchange: () => {
-      const f = arquivo.files[0];
-      if (f) previa.replaceChildren(el("img", { src: URL.createObjectURL(f), alt: "" }));
-    }
+  const tempo = el("input", { type: "text", maxlength: 40, value: limpo(t?.tempo), placeholder: "Ex.: 5 a 7 horas" });
+  const preco = el("input", { type: "text", maxlength: 40, value: limpo(t?.preco), placeholder: "Ex.: a partir de R$ 250" });
+
+  const previa = el("div", { class: "previa" });
+  const entrada = el("input", { type: "file", accept: "image/*", class: "oculto" });
+  const txtEscolher = el("span", {});
+  const escolher = el("label", { class: "btn sec" }, ic("camera"), txtEscolher, entrada);
+  const txtTirar = el("span", {});
+  const tirar = el("button", { type: "button", class: "btn perigo" }, ic("lixo"), txtTirar);
+
+  function pintar() {
+    const temAtual = atual && !remover;
+    previa.replaceChildren(
+      arquivo ? el("img", { src: url, alt: "" })
+        : temAtual ? el("img", { src: atual, alt: "" })
+        : el("div", { class: "vazio" }, ic("camera"), el("span", {}, "Sem foto")));
+    txtEscolher.textContent = arquivo || temAtual ? "Trocar foto" : "Adicionar foto";
+    txtTirar.textContent = arquivo ? "Cancelar troca" : "Remover foto";
+    tirar.hidden = !(arquivo || temAtual);
+  }
+  entrada.addEventListener("change", () => {
+    const f = entrada.files[0];
+    if (!f) return;
+    if (url) URL.revokeObjectURL(url);
+    arquivo = f; url = URL.createObjectURL(f); remover = false;
+    pintar();
   });
-  const msg = el("p", { class: "erro", role: "alert" });
-  const btn = el("button", { class: "btn cheio", type: "submit" }, t ? "Salvar" : "Adicionar");
+  tirar.addEventListener("click", () => {
+    if (arquivo) {                       // desfaz só a foto nova que acabou de escolher
+      if (url) URL.revokeObjectURL(url);
+      arquivo = null; url = ""; entrada.value = "";
+    } else {                             // marca a foto salva para ser apagada ao salvar
+      remover = true;
+    }
+    pintar();
+  });
+
+  const msg = el("p", { class: "msg", role: "alert" });
+  const salvar = el("button", { class: "btn cheio", type: "submit" }, t ? "Salvar alterações" : "Adicionar trabalho");
 
   const form = el("form", {
     class: "form",
     onsubmit: async e => {
       e.preventDefault();
-      btn.disabled = true; msg.className = "aviso"; msg.textContent = "Salvando…";
+      salvar.disabled = true; msg.className = "msg info"; msg.textContent = "Salvando…";
       try {
         const dados = {
           nome: nome.value.trim(),
           descricao: desc.value.trim(),
-          tempo: tempo.value.trim() || "A combinar",
-          preco: preco.value.trim() || "Sob consulta"
+          tempo: tempo.value.trim(),
+          preco: preco.value.trim()
         };
-        const arq = arquivo.files[0];
-        if (arq) {
+        if (arquivo) {
           msg.textContent = "Reduzindo e enviando a foto…";
-          dados.foto_url = await api.enviarFoto(await reduzir(arq));
+          dados.foto_url = await api.enviarFoto(await reduzir(arquivo));
+        } else if (remover && atual) {
+          dados.foto_url = null;
         }
         if (t) {
           await api.atualizar(t.id, dados);
-          if (arq && t.foto_url) api.apagarFoto(t.foto_url).catch(() => {});
+          if (atual && (arquivo || remover)) api.apagarFoto(atual).catch(() => {});
         } else {
           dados.ordem = await api.proximaOrdem();
           await api.criar(dados);
         }
-        await telaLista(t ? "Alterações salvas." : "Trabalho adicionado.");
+        await telaLista();
+        aviso(t ? "Alterações salvas." : "Trabalho adicionado.");
       } catch (x) {
         if (x.sessao) return telaLogin(x.message);
-        msg.className = "erro"; msg.textContent = x.message; btn.disabled = false;
+        msg.className = "msg erro"; msg.textContent = x.message; salvar.disabled = false;
       }
     }
   },
-    campo("Nome do estilo", nome),
-    campo("Descrição", desc),
-    campo("Duração", tempo),
-    campo("Valor", preco),
-    el("div", { class: "campo" }, el("span", {}, "Foto"), previa, arquivo,
-      el("p", { class: "dica" }, "A foto é reduzida sozinha antes de enviar, para o site continuar leve.")),
-    msg, btn,
-    el("button", { class: "btn borda cheio", type: "button", onclick: () => telaLista() }, "Cancelar"));
+    el("section", { class: "bloco" },
+      el("h2", {}, "Foto"),
+      el("div", { class: "foto-area" },
+        previa,
+        el("div", { class: "foto-botoes" },
+          escolher, tirar,
+          el("p", { class: "dica" }, "A foto é reduzida sozinha antes de enviar, para o site continuar leve. Prefira fotos na vertical.")))),
+    el("section", { class: "bloco" },
+      el("h2", {}, "Detalhes"),
+      el("label", { class: "campo" }, el("span", {}, "Nome do estilo"), nome),
+      el("label", { class: "campo" }, el("span", {}, "Descrição"), desc),
+      el("label", { class: "campo" }, el("span", {}, "Duração (opcional)"), tempo),
+      el("label", { class: "campo" }, el("span", {}, "Valor (opcional)"), preco)),
+    el("div", { class: "barra-fixa" },
+      msg, salvar,
+      el("button", { class: "btn fantasma cheio", type: "button", onclick: () => telaLista() }, "Cancelar")));
 
-  raiz.replaceChildren(topo(t ? "Editar trabalho" : "Novo trabalho"), form);
+  pintar();
+  raiz.replaceChildren(
+    topo(),
+    el("button", { class: "voltar", type: "button", onclick: () => telaLista() }, ic("esq"), "Voltar"),
+    el("div", { class: "titulo" }, el("h1", {}, t ? "Editar trabalho" : "Novo trabalho")),
+    form);
   window.scrollTo(0, 0);
 }
 
