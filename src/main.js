@@ -1,26 +1,8 @@
 import "./style.css";
+import { WHATSAPP, MENSAGEM } from "./config.js";
+import { PADRAO } from "./padrao.js";
+import { listarPublico } from "./lista.js";
 
-/* =====================================================
-   CONFIGURAÇÃO — o que você troca
-   ===================================================== */
-// WhatsApp da Barbosa Braids: só dígitos, com 55 + DDD + número. TROCAR!
-const WHATSAPP = "5500000000000";
-const MENSAGEM = "Oi! Vim pelo site da Barbosa Braids e quero agendar um horário.";
-
-// Lista de trabalhos. A foto de cada um é /public/fotos/<foto>.jpg
-// Se a foto ainda não existir, o cartaz mostra um desenho de tranças.
-const TRABALHOS = [
-  { foto: "box-braids",     nome: "Box Braids",     desc: "A clássica: tranças soltas em partições quadradas, versáteis e duradouras." },
-  { foto: "gypsy-braids",   nome: "Gypsy Braids",   desc: "Tranças com pontas soltas e cacheadas, num visual livre e cheio de movimento." },
-  { foto: "goddess-braids", nome: "Goddess Braids", desc: "Tranças mais grossas e marcantes, com acabamento que lembra uma coroa." },
-  { foto: "ghana-braids",   nome: "Ghana Braids",   desc: "Tranças rentes ao couro cabeludo, em desenhos que acompanham a cabeça." },
-  { foto: "boho-braids",    nome: "Boho Braids",    desc: "Tranças com mechas onduladas soltas, num estilo leve e descontraído." },
-  { foto: "nago-masculina", nome: "Nagô Masculina", desc: "Nagô feita para eles, com desenhos limpos e alinhados." },
-  { foto: "nago-tiara",     nome: "Nagô Tiara",     desc: "Nagô com uma trança contornando a cabeça, como uma tiara." },
-  { foto: "nago-lateral",   nome: "Nagô Lateral",   desc: "Nagô com o desenho caindo para o lado, em um penteado cheio de personalidade." }
-].map(t => ({ tempo: "A combinar", preco: "Sob consulta", ...t }));
-
-/* ===================================================== */
 const $ = id => document.getElementById(id);
 const reduz = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const quando = ms => (reduz ? 0 : ms);
@@ -36,31 +18,53 @@ document.querySelectorAll("[data-zap]").forEach(a => {
 /* ---------- galeria ---------- */
 const grade = $("grade");
 
-function foto(t, largura, altura) {
+// Aceita tanto a linha do Supabase quanto os estilos iniciais (padrao.js)
+function normalizar(t) {
+  return {
+    nome: t.nome,
+    desc: t.descricao ?? t.desc ?? "",
+    tempo: t.tempo || "A combinar",
+    preco: t.preco || "Sob consulta",
+    src: t.foto_url || (t.foto ? `/fotos/${t.foto}.jpg` : "")
+  };
+}
+
+// Coloca a foto em "caixa"; se não houver foto ou falhar, "marca" ganha o desenho de tranças.
+function colocarFoto(caixa, marca, t, largura, altura, urgente) {
+  caixa.textContent = "";
+  marca.classList.remove("sem-foto");
+  if (!t.src) { marca.classList.add("sem-foto"); return; }
   const img = new Image();
-  img.src = `/fotos/${t.foto}.jpg`;
   img.alt = `Trabalho de ${t.nome}`;
   img.width = largura;
   img.height = altura;
-  img.loading = "lazy";
+  img.loading = urgente ? "eager" : "lazy";
   img.decoding = "async";
-  return img;
+  img.addEventListener("error", () => marca.classList.add("sem-foto"));
+  img.src = t.src;
+  caixa.appendChild(img);
 }
 
-TRABALHOS.forEach(t => {
-  const card = document.createElement("button");
-  card.type = "button";
-  card.className = "card";
-  card.innerHTML = `<i class="fita"></i><div class="foto"></div><b></b><small>ver detalhes</small>`;
-  card.querySelector("b").textContent = t.nome;
+function montarGaleria(itens) {
+  grade.textContent = "";
+  itens.forEach(t => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "card";
+    card.innerHTML = `<i class="fita"></i><div class="foto"></div><b></b><small>ver detalhes</small>`;
+    card.querySelector("b").textContent = t.nome;
+    colocarFoto(card.querySelector(".foto"), card, t, 450, 560, false);
+    card.addEventListener("click", () => abrir(t, card));
+    grade.appendChild(card);
+  });
+}
 
-  const img = foto(t, 450, 560);
-  img.addEventListener("error", () => card.classList.add("sem-foto"));
-  card.querySelector(".foto").appendChild(img);
-
-  card.addEventListener("click", () => abrir(t, card));
-  grade.appendChild(card);
-});
+async function carregar() {
+  let lista = [];
+  try { lista = await listarPublico(); } catch { /* sem internet ou Supabase fora: usa os iniciais */ }
+  montarGaleria((lista.length ? lista : PADRAO).map(normalizar));
+}
+carregar();
 
 /* ---------- painel do trabalho ---------- */
 const painel = $("painel");
@@ -78,11 +82,7 @@ function abrir(t, origem) {
 
   const box = $("p-foto");
   box.className = "painel-foto";
-  box.textContent = "";
-  const img = foto(t, 900, 1100);
-  img.loading = "eager";
-  img.addEventListener("error", () => box.classList.add("sem-foto"));
-  box.appendChild(img);
+  colocarFoto(box, box, t, 900, 1100, true);
 
   painel.classList.add("aberto");
   painel.setAttribute("aria-hidden", "false");
