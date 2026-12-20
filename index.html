@@ -12,6 +12,9 @@
 </head>
 <body class="travado">
 
+  <!-- ícone do WhatsApp (definido uma vez, usado nos botões) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="icone-zap" viewBox="0 0 24 24"><path d="M12.04 2a9.9 9.9 0 0 0-8.47 15.04L2 22l5.1-1.34A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.2 15.03l-.3-.18-3.03.8.81-2.96-.2-.31A8.1 8.1 0 0 1 12.04 3.8zm-3.1 4.1c-.2 0-.5.07-.77.37-.26.3-1 1-1 2.4s1.03 2.8 1.17 3c.15.2 2 3.2 4.95 4.35 2.45.97 2.95.78 3.48.73.53-.05 1.7-.7 1.94-1.37.24-.67.24-1.25.17-1.37-.07-.12-.27-.2-.57-.35-.3-.15-1.7-.84-1.97-.94-.27-.1-.47-.15-.67.15-.2.3-.77.94-.94 1.13-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57z"/></symbol></svg>
+
   <!-- ========== INTRO ========== -->
   <div id="intro">
     <button class="pular" id="pular" type="button">Pular</button>
@@ -32,12 +35,8 @@
   </div>
 
   <!-- ========== SITE ========== -->
-  <header class="topo">
+  <header class="topo" id="topo">
     <a class="logo" href="#inicio">BARBOSA BRAIDS</a>
-    <nav>
-      <a href="#galeria">Trabalhos</a>
-      <a href="#" class="zap-link" data-zap>Agendar</a>
-    </nav>
   </header>
 
   <main id="pagina">
@@ -45,38 +44,53 @@
       <p class="marcador">trança é raiz</p>
       <h2>SUA COROA,<br>SUA<br>IDENTIDADE.</h2>
       <div class="botoes">
-        <a class="btn btn-ouro" href="#galeria">Ver os trabalhos</a>
-        <a class="btn btn-borda" href="#" data-zap>Agendar pelo WhatsApp</a>
+        <a class="btn btn-ouro" href="#" data-zap>
+          <svg class="zap-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
+          Agendar pelo WhatsApp
+        </a>
+        <a class="link-desce" href="#galeria">Ver os trabalhos ↓</a>
       </div>
+      <div class="faixa" aria-hidden="true"></div>
     </section>
 
     <section class="galeria" id="galeria">
       <h3>TRABALHOS</h3>
-      <p class="sub">Toque num cartaz para ver os detalhes.</p>
       <div class="grade" id="grade"></div>
     </section>
 
-    <section class="final">
+    <section class="final" id="final">
+      <div class="faixa" aria-hidden="true"></div>
       <h3>BORA TRANÇAR?</h3>
-      <a class="btn btn-ouro" href="#" data-zap>Agendar pelo WhatsApp</a>
+      <a class="btn btn-ouro" href="#" data-zap>
+        <svg class="zap-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
+        Agendar pelo WhatsApp
+      </a>
       <p class="rodape">© Barbosa Braids</p>
     </section>
   </main>
+
+  <!-- WhatsApp flutuante (aparece ao rolar) -->
+  <a class="zap-flutuante" id="zap-flut" href="#" data-zap aria-label="Agendar pelo WhatsApp" tabindex="-1">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
+  </a>
 
   <!-- ========== PAINEL DO TRABALHO ========== -->
   <div id="painel" class="painel" aria-hidden="true">
     <div class="painel-fundo" data-fechar></div>
     <div class="painel-caixa" role="dialog" aria-modal="true" aria-labelledby="p-nome">
-      <button class="painel-x" type="button" data-fechar aria-label="Fechar">×</button>
+      <span class="painel-pega" aria-hidden="true"></span>
+      <button class="painel-x" type="button" data-fechar aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
       <div class="painel-foto" id="p-foto"></div>
       <div class="painel-texto">
         <h4 id="p-nome"></h4>
         <p id="p-desc"></p>
-        <ul class="infos">
-          <li><span>Duração</span><b id="p-tempo"></b></li>
-          <li><span>Valor</span><b id="p-preco"></b></li>
-        </ul>
-        <a class="btn btn-ouro btn-cheio" id="p-zap" href="#">Agendar este estilo</a>
+        <div class="chips" id="p-chips"></div>
+        <a class="btn btn-ouro btn-cheio" id="p-zap" href="#">
+          <svg class="zap-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
+          Agendar este estilo
+        </a>
       </div>
     </div>
   </div>
