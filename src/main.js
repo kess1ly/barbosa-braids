@@ -10,7 +10,7 @@ const zap = texto => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(texto)
 
 /* ---------- links do WhatsApp ---------- */
 document.querySelectorAll("[data-zap]").forEach(a => {
-  a.href = zap(MENSAGEM);
+  a.href = zap(a.dataset.msg || MENSAGEM);
   a.target = "_blank";
   a.rel = "noopener";
 });
@@ -247,8 +247,8 @@ cartazes.forEach((c, i) =>
     c.inicio = performance.now() + (reduz ? 0 : 400);
   }, quando(1300 + i * 450))
 );
-setTimeout(() => $("tag").classList.add("on2"), quando(3000));
-setTimeout(() => $("entrar").classList.add("on2"), quando(3600));
+setTimeout(() => $("tag")?.classList.add("on2"), quando(3000));
+setTimeout(() => $("entrar")?.classList.add("on2"), quando(3600));
 
 /* saída: a cortina sobe e revela o site; a animação para */
 let saiu = false;
@@ -271,3 +271,11 @@ $("pular").addEventListener("click", entrar);
 addEventListener("keydown", e => {
   if (e.key === "Enter" && !saiu && !painel.classList.contains("aberto")) entrar();
 });
+
+/* prévia dentro do painel do admin: /?previa pula a intro */
+if (new URLSearchParams(location.search).has("previa")) {
+  saiu = true;
+  vivo = false;
+  intro.remove();
+  document.body.classList.remove("travado");
+}
