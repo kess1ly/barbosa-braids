@@ -64,13 +64,43 @@ function confirmar(titulo, texto, rotulo = "Apagar") {
 }
 
 /* ---------- foto: reduz e converte antes de enviar (site leve) ---------- */
+// Fotos do iPhone costumam ser HEIC/HEIF, que Chrome, Firefox e Edge não abrem.
+// No iPhone, "image/*" faz o próprio sistema entregar a foto já em JPG; nos outros aparelhos liberamos HEIC.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const ehHeic = f => /^image\/hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+
+// Abre a imagem por qualquer caminho que o navegador aceitar.
+async function decodificar(blob) {
+  try { return await createImageBitmap(blob, { imageOrientation: "from-image" }); } catch {}
+  try { return await createImageBitmap(blob); } catch {}
+  const u = URL.createObjectURL(blob);
+  try {
+    const img = new Image();
+    img.src = u;
+    await img.decode();
+    return img;
+  } finally { URL.revokeObjectURL(u); }
+}
+
+// Se for HEIC e o navegador não abrir sozinho (tudo, menos Safari), converte para JPEG.
+// A biblioteca só é baixada nesse caso.
+async function prepararFoto(arquivo) {
+  if (!ehHeic(arquivo)) return arquivo;
+  try { (await createImageBitmap(arquivo)).close?.(); return arquivo; } catch {}
+  const { default: heic2any } = await import("heic2any");
+  const r = await heic2any({ blob: arquivo, toType: "image/jpeg", quality: 0.85 });
+  return Array.isArray(r) ? r[0] : r;
+}
+
 async function reduzir(arquivo) {
-  const bmp = await createImageBitmap(arquivo, { imageOrientation: "from-image" });
-  const esc = Math.min(1, 900 / bmp.width, 1200 / bmp.height);
-  const w = Math.round(bmp.width * esc), h = Math.round(bmp.height * esc);
+  const bmp = await decodificar(arquivo);
+  const w0 = bmp.naturalWidth || bmp.width, h0 = bmp.naturalHeight || bmp.height;
+  const esc = Math.min(1, 900 / w0, 1200 / h0);
+  const w = Math.round(w0 * esc), h = Math.round(h0 * esc);
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
   cv.getContext("2d").drawImage(bmp, 0, 0, w, h);
+  bmp.close?.();
   const blob = tipo => new Promise(ok => cv.toBlob(ok, tipo, 0.78));
   let b = await blob("image/webp");
   if (!b || b.type !== "image/webp") b = await blob("image/jpeg");
@@ -224,7 +254,7 @@ function telaForm(t = null) {
   const preco = el("input", { type: "text", maxlength: 40, value: limpo(t?.preco), placeholder: "Ex.: a partir de R$ 250" });
 
   const previa = el("div", { class: "previa" });
-  const entrada = el("input", { type: "file", accept: "image/*", class: "oculto" });
+  const entrada = el("input", { type: "file", accept: IOS ? "image/*" : "image/*,.heic,.heif", class: "oculto" });
   const txtEscolher = el("span", {});
   const escolher = el("label", { class: "btn sec" }, ic("camera"), txtEscolher, entrada);
   const txtTirar = el("span", {});
@@ -240,12 +270,21 @@ function telaForm(t = null) {
     txtTirar.textContent = arquivo ? "Cancelar troca" : "Remover foto";
     tirar.hidden = !(arquivo || temAtual);
   }
-  entrada.addEventListener("change", () => {
+  entrada.addEventListener("change", async () => {
     const f = entrada.files[0];
     if (!f) return;
-    if (url) URL.revokeObjectURL(url);
-    arquivo = f; url = URL.createObjectURL(f); remover = false;
-    pintar();
+    msg.className = "msg info"; msg.textContent = "Preparando a foto…"; salvar.disabled = true;
+    try {
+      const pronta = await prepararFoto(f);
+      if (url) URL.revokeObjectURL(url);
+      arquivo = pronta; url = URL.createObjectURL(pronta); remover = false;
+      msg.className = "msg"; msg.textContent = "";
+      pintar();
+    } catch {
+      entrada.value = "";
+      msg.className = "msg erro";
+      msg.textContent = "Não consegui abrir essa foto. Tente outra ou envie em JPG.";
+    } finally { salvar.disabled = false; }
   });
   tirar.addEventListener("click", () => {
     if (arquivo) {                       // desfaz só a foto nova que acabou de escolher

@@ -5,6 +5,12 @@ const CHAVE = "bb_sessao";
 const PREFIXO_FOTO = `${SUPABASE_URL}/storage/v1/object/public/fotos/`;
 let s = null;
 
+function semRede() {
+  const e = new Error("Sem conexão com a internet. Confira o sinal e tente de novo.");
+  e.rede = true;
+  return e;
+}
+
 function semSessao() {
   const e = new Error("Sua sessão acabou. Entre de novo.");
   e.sessao = true;
@@ -26,7 +32,7 @@ async function pedirToken(grant, corpo) {
     method: "POST",
     headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify(corpo)
-  });
+  }).catch(() => { throw semRede(); });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) {
     const e = new Error(r.status === 400 ? "E-mail ou senha incorretos." : "Não foi possível entrar. Tente de novo.");
@@ -50,7 +56,7 @@ async function token() {
   if (!sessao()) throw semSessao();
   if (Date.now() > s.exp - 60000) {
     try { guardar(await pedirToken("refresh_token", { refresh_token: s.refresh }), s.email); }
-    catch { salvar(null); throw semSessao(); }
+    catch (e) { if (e.rede) throw e; salvar(null); throw semSessao(); }  // falha de sinal não desloga
   }
   return s.access;
 }
@@ -60,12 +66,14 @@ async function pedir(caminho, opcoes = {}) {
   const r = await fetch(`${SUPABASE_URL}${caminho}`, {
     ...opcoes,
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${tk}`, ...(opcoes.headers || {}) }
-  });
+  }).catch(() => { throw semRede(); });
   if (r.status === 401) { salvar(null); throw semSessao(); }
   if (!r.ok) {
     let m = "";
     try { const j = await r.json(); m = j.message || j.error || ""; } catch {}
-    throw new Error(m || `Erro ${r.status}`);
+    throw new Error(r.status === 413
+      ? "A foto é grande demais. Tente outra."
+      : "Não foi possível concluir. Tente de novo em instantes." + (m ? ` (${m})` : ""));
   }
   return r;
 }
