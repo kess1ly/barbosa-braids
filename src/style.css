@@ -2,13 +2,14 @@
   --preto:#0b0908; --terra:#3b2114; --caramelo:#a3733c; --castanho:#5d3921;
   --escuro:#1b0e08; --ouro:#d9a941; --creme:#efe4d2;
   --lado:max(20px,calc((100vw - 1120px) / 2 + 20px)); /* margem lateral única: topo, hero e seções alinham */
+  --hero-top:132px; /* celular: o menu fica numa 2ª linha, então o topo é mais alto */
   /* desenho de trança (V empilhados), usado em faixas e fundos */
   --trama-ouro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='34' viewBox='0 0 26 34'%3E%3Cpath d='M2 2l11 14L24 2M2 18l11 14 11-14' fill='none' stroke='%23d9a941' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   --trama-marrom:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='34' viewBox='0 0 26 34'%3E%3Cpath d='M2 2l11 14L24 2M2 18l11 14 11-14' fill='none' stroke='%235d3921' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none !important}
-html{scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth;scroll-padding-top:112px;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--preto);color:var(--creme);max-width:100%;overflow-x:hidden;
   font-family:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;font-stretch:100%;font-weight:500;line-height:1.55}
 body.travado{overflow:hidden;height:100%}
@@ -73,16 +74,25 @@ button{touch-action:manipulation}
 .zap-ico{width:22px;height:22px;flex:none}
 
 /* ================= TOPO ================= */
-.topo{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;
+.topo{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;
   padding:calc(env(safe-area-inset-top,0px) + 8px) var(--lado) 8px;min-height:60px;
   background:transparent;transition:background .25s ease,box-shadow .25s ease}
 .topo.solido{background:rgba(11,9,8,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 1px 0 rgba(239,228,210,.08)}
 .logo{font-weight:800;font-stretch:125%;font-size:.88rem;letter-spacing:.14em;white-space:nowrap;padding:10px 4px}
-.nav{display:none;gap:28px;font-size:.92rem;font-weight:600}
-.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 2px}
+.btn-topo{min-height:44px;padding:0 20px;font-size:.85rem;box-shadow:none;margin-left:auto}
 .nav a:hover{color:var(--ouro)}
-.btn-topo{min-height:44px;padding:0 20px;font-size:.85rem;box-shadow:none}
-@media (min-width:860px){.nav{display:flex}}
+
+/* menu: no celular fica numa segunda linha (sempre visível); no computador, no meio do topo */
+.nav{order:3;flex:0 0 100%;display:flex;justify-content:center;gap:4px;font-size:.85rem;font-weight:700;padding-bottom:2px}
+.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;white-space:nowrap}
+@media (max-width:360px){.nav{gap:0}.nav a{padding:0 9px;font-size:.8rem}}
+@media (min-width:860px){
+  :root{--hero-top:96px}
+  html{scroll-padding-top:64px}
+  .nav{order:0;flex:none;gap:28px;font-size:.92rem;font-weight:600;padding-bottom:0}
+  .nav a{padding:0 2px}
+  .btn-topo{margin-left:0}
+}
 
 /* ================= FAIXA DE TRANÇA ================= */
 .faixa{height:34px;background:var(--trama-ouro) repeat-x center/26px 34px;opacity:.5}
@@ -94,7 +104,7 @@ button{touch-action:manipulation}
 
 /* ================= HERO ================= */
 .hero{position:relative;min-height:100vh;min-height:100svh;display:grid;gap:44px;align-content:center;
-  padding:96px var(--lado) 64px;overflow:hidden;
+  padding:var(--hero-top) var(--lado) 64px;overflow:hidden;
   background:
     radial-gradient(90% 55% at 100% 0%,rgba(217,169,65,.20),transparent 62%),
     radial-gradient(80% 50% at 0% 100%,rgba(163,115,60,.24),transparent 60%),
@@ -209,7 +219,7 @@ button{touch-action:manipulation}
   .entrar{margin-top:12px;padding:11px 28px}
   .cartaz{width:min(16vw,120px)}
   .c3{display:none}
-  .hero{padding-top:80px;padding-bottom:70px;min-height:0}
+  .hero{padding-top:116px;padding-bottom:70px;min-height:0}
   .painel-caixa{max-height:96vh;max-height:96svh}
   .painel-foto{max-height:40vh;max-height:40svh}
 }

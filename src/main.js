@@ -146,6 +146,7 @@ function aoRolar() {
   esperando = false;
   topo.classList.toggle("solido", scrollY > 24);
 }
+
 addEventListener("scroll", () => { if (!esperando) { esperando = true; requestAnimationFrame(aoRolar); } }, { passive: true });
 aoRolar();
 

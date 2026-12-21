@@ -11,7 +11,7 @@ body.sem-barra .barra-admin{transform:translateY(-100%)}
 body.tem-barra .topo{top:calc(var(--bh) + env(safe-area-inset-top,0px));padding-top:8px;
   transition:top .3s ease,background .25s ease,box-shadow .25s ease}
 body.tem-barra.sem-barra .topo{top:0;padding-top:calc(env(safe-area-inset-top,0px) + 8px)}
-body.tem-barra .hero{padding-top:calc(96px + var(--bh))}
+body.tem-barra .hero{padding-top:calc(var(--hero-top,96px) + var(--bh))}
 .ed-admin{margin-top:10px;border:2px solid var(--preto);color:var(--preto)}
 `;
 const st = document.createElement("style");
