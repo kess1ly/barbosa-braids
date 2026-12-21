@@ -9,6 +9,10 @@ const VAZIOS = ["a combinar", "sob consulta"]; // valores antigos: tratamos como
 const limpo = v => (v && !VAZIOS.includes(String(v).trim().toLowerCase()) ? String(v).trim() : "");
 
 const ICONES = {
+  grade: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  tela: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  recarregar: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  externo: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   editar: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   olho: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   olhoOff: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/>',
@@ -114,6 +118,43 @@ function topo() {
     el("button", { class: "sair", type: "button", onclick: () => { api.sair(); telaLogin(); } }, ic("sair"), "Sair"));
 }
 
+/* ---------- abas: Trabalhos | Ver o site ---------- */
+function abas(atual) {
+  const aba = (id, icone, rotulo, fn) => el("button", {
+    type: "button", class: "aba" + (atual === id ? " on" : ""), "aria-current": atual === id ? "page" : false, onclick: fn
+  }, ic(icone), rotulo);
+  return el("nav", { class: "abas", "aria-label": "Seções do painel" },
+    aba("trab", "grade", "Trabalhos", () => telaLista()),
+    aba("site", "tela", "Ver o site", () => telaSite()));
+}
+
+/* ---------- ver o site (o mesmo que o cliente vê, dentro do painel) ---------- */
+let aparelhoSite = "celular";
+const urlSite = () => `/?previa&_=${Date.now()}`; // ?previa pula a intro (main.js)
+
+function telaSite() {
+  raiz.classList.add("largo");
+  const quadro = el("iframe", { class: "site-quadro", title: "Prévia do site", src: urlSite() });
+  const palco = el("div", { class: "aparelho " + aparelhoSite }, quadro);
+
+  const botoes = [["celular", "Celular"], ["pc", "Computador"]].map(([id, rotulo]) =>
+    el("button", { type: "button", class: "alt" + (aparelhoSite === id ? " on" : ""), onclick: () => {
+      aparelhoSite = id;
+      palco.className = "aparelho " + id;
+      botoes.forEach(b => b.classList.toggle("on", b === botoes.find(x => x.textContent === rotulo)));
+    } }, rotulo));
+
+  raiz.replaceChildren(
+    topo(), abas("site"),
+    el("p", { class: "dica site-dica" }, "É o site de verdade, igual o cliente vê. Mudou um trabalho? Toque em Recarregar."),
+    el("div", { class: "site-barra" },
+      el("div", { class: "alternar", role: "group", "aria-label": "Tamanho da tela" }, botoes),
+      el("button", { type: "button", class: "btn sec", onclick: () => { quadro.src = urlSite(); } }, ic("recarregar"), "Recarregar"),
+      el("a", { class: "btn sec", href: "/", target: "_blank", rel: "noopener" }, ic("externo"), "Abrir o site")),
+    el("div", { class: "site-palco" }, palco));
+  window.scrollTo(0, 0);
+}
+
 function ib(icone, rotulo, fn, { perigo = false, off = false, ok = "" } = {}) {
   const b = el("button", { type: "button", class: "ib" + (perigo ? " perigo" : ""), title: rotulo, "aria-label": rotulo }, ic(icone));
   b.disabled = off;
@@ -137,6 +178,7 @@ async function executar(botao, fn, okMsg = "") {
 
 /* ---------- login ---------- */
 function telaLogin(msg = "") {
+  raiz.classList.remove("largo");
   const erro = el("p", { class: "msg erro", role: "alert" }, msg);
   const email = el("input", { type: "email", required: true, autocomplete: "username", placeholder: "E-mail", "aria-label": "E-mail" });
   const senha = el("input", { type: "password", required: true, autocomplete: "current-password", placeholder: "Senha", "aria-label": "Senha" });
@@ -184,7 +226,10 @@ async function tirarFoto(t) {
   api.apagarFoto(t.foto_url).catch(() => {});
 }
 
+const stat = (n, rotulo) => el("div", { class: "stat" }, el("b", {}, String(n)), el("span", {}, rotulo));
+
 async function telaLista() {
+  raiz.classList.add("largo");
   raiz.replaceChildren(el("p", { class: "carregando" }, "Carregando…"));
   let lista;
   try { lista = await api.listar(); }
@@ -234,8 +279,12 @@ async function telaLista() {
 
   raiz.replaceChildren(...[
     topo(),
-    el("div", { class: "titulo" }, el("h1", {}, "Trabalhos"), el("span", { class: "contagem" }, String(lista.length))),
-    el("button", { class: "btn cheio novo", type: "button", onclick: () => telaForm() }, ic("mais"), "Novo trabalho"),
+    abas("trab"),
+    el("div", { class: "cabeca" },
+      el("div", { class: "titulo" }, el("h1", {}, "Trabalhos"), el("span", { class: "contagem" }, String(lista.length))),
+      el("button", { class: "btn cheio novo", type: "button", onclick: () => telaForm() }, ic("mais"), "Novo trabalho")),
+    lista.length ? el("div", { class: "resumo" },
+      stat(lista.length, "Cadastrados"), stat(lista.filter(t => t.ativo).length, "No site"), stat(lista.filter(t => !t.ativo).length, "Ocultos")) : null,
     vazio,
     itens.length ? el("ul", { class: "lista" }, itens) : null
   ].filter(Boolean));
@@ -243,6 +292,7 @@ async function telaLista() {
 
 /* ---------- formulário ---------- */
 function telaForm(t = null) {
+  raiz.classList.add("largo");
   const atual = t?.foto_url || "";
   let arquivo = null;     // foto nova escolhida
   let remover = false;    // apagar a foto que já existe
