@@ -4,11 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0908">
-  <title>Barbosa Braids</title>
+  <title>Barbosa Braids | Tranças e penteados afro</title>
+  <meta name="description" content="Barbosa Braids: box braids, nagô, goddess braids e muito mais. Escolha o modelo no site e agende direto pelo WhatsApp.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Barbosa Braids">
+  <meta property="og:title" content="Barbosa Braids | Sua coroa, sua identidade">
+  <meta property="og:description" content="Escolha o modelo no site e agende direto pelo WhatsApp.">
   <link rel="icon" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,600;125,800&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Permanent+Marker&display=swap" rel="stylesheet">
 </head>
 <body class="travado">
 
@@ -25,7 +31,7 @@
 
     <div class="centro">
       <svg class="fio" viewBox="0 0 440 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 9 C 40 -4, 80 22, 120 9 S 200 -4, 240 9 S 320 22, 360 9 S 420 -2, 438 9"/></svg>
-      <h1 id="marca" aria-label="Barbosa Braids"></h1>
+      <p id="marca" aria-label="Barbosa Braids"></p>
       <svg class="fio" viewBox="0 0 440 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 9 C 40 22, 80 -4, 120 9 S 200 22, 240 9 S 320 -4, 360 9 S 420 20, 438 9"/></svg>
       <p class="tag" id="tag" style="margin-top:22px">trança é raiz</p>
       <button class="entrar" id="entrar" type="button">Ver os trabalhos</button>
@@ -37,46 +43,74 @@
   <!-- ========== SITE ========== -->
   <header class="topo" id="topo">
     <a class="logo" href="#inicio">BARBOSA BRAIDS</a>
+    <nav class="nav" aria-label="Principal">
+      <a href="#galeria">Trabalhos</a>
+      <a href="#como">Como funciona</a>
+      <a href="#duvidas">Dúvidas</a>
+    </nav>
+    <a class="btn btn-ouro btn-topo" href="#" data-zap>Agendar</a>
   </header>
 
   <main id="pagina">
     <section class="hero" id="inicio">
-      <p class="marcador">trança é raiz</p>
-      <h2>SUA COROA,<br>SUA<br>IDENTIDADE.</h2>
-      <div class="botoes">
-        <p class="chamada">
-          <span class="mao">Não achou o modelo que procura?</span>
-          Me manda uma foto pelo WhatsApp que eu faço pra você!
-        </p>
-        <a class="btn btn-ouro" href="#" data-zap data-msg="Oi! Não achei o modelo que procuro no site. Vou te mandar uma foto do que eu quero.">
-          <svg class="zap-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
-          Mandar meu modelo
-        </a>
-        <a class="link-desce" href="#galeria">Ver os trabalhos ↓</a>
+      <div class="hero-txt">
+        <span class="assina">trança é raiz</span>
+        <h1>SUA COROA,<br>SUA IDENTIDADE.</h1>
+        <p>Tranças feitas com cuidado, do clássico ao autoral. Escolha um modelo, mande uma mensagem e combine tudo direto pelo WhatsApp.</p>
+        <a class="link-desce" href="#galeria">Ver os trabalhos</a>
       </div>
-      <div class="faixa" aria-hidden="true"></div>
+      <div class="hero-foto" id="hero-foto">
+        <i class="fita"></i>
+        <div class="foto" id="hero-img"></div>
+      </div>
     </section>
 
+    <div class="faixa" aria-hidden="true"></div>
+
     <section class="galeria" id="galeria">
-      <h3>TRABALHOS</h3>
+      <div class="miolo">
+        <h2 class="tit">TRABALHOS</h2>
+        <p class="sub">Toque em um modelo para ver os detalhes e agendar o estilo escolhido.</p>
+      </div>
       <div class="grade" id="grade"></div>
+      <div class="nota">
+        <p><b>Não achou o modelo que procura?</b> Mande uma foto pelo WhatsApp. O valor e o tempo variam conforme o volume e o comprimento do cabelo, e ela combina tudo com você.</p>
+        <a class="btn btn-ouro" href="#" data-zap data-msg="Oi! Não achei o modelo que procuro no site. Vou te mandar uma foto do que eu quero.">Mandar meu modelo</a>
+      </div>
+    </section>
+
+    <section class="como" id="como">
+      <div class="miolo">
+        <h2 class="tit">COMO FUNCIONA</h2>
+        <p class="sub">Do modelo ao dia do atendimento, em quatro passos simples.</p>
+        <ol class="passos">
+          <li><span class="num">01</span><h3>Escolha o estilo</h3><p>Veja os trabalhos e separe o modelo que combina com você.</p></li>
+          <li><span class="num">02</span><h3>Chame no WhatsApp</h3><p>Conte o modelo escolhido ou mande uma foto de referência.</p></li>
+          <li><span class="num">03</span><h3>Combine valor e tempo</h3><p>Ela avalia seu cabelo e passa o valor e a duração.</p></li>
+          <li><span class="num">04</span><h3>Confirme o horário</h3><p>Com tudo combinado, é só chegar no dia e relaxar.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="faq" id="duvidas">
+      <div class="miolo">
+        <h2 class="tit">DÚVIDAS</h2>
+        <p class="sub">O que mais perguntam antes de agendar.</p>
+        <details><summary>Quanto custa?<span aria-hidden="true">+</span></summary><p>O valor depende do modelo, do volume e do comprimento do cabelo. Ela avalia e informa pelo WhatsApp.</p></details>
+        <details><summary>Quanto tempo demora?<span aria-hidden="true">+</span></summary><p>O tempo também varia conforme o estilo e o cabelo. Quando você mandar a mensagem, ela passa uma estimativa.</p></details>
+        <details><summary>Posso levar uma foto de referência?<span aria-hidden="true">+</span></summary><p>Pode. Mande a foto pelo WhatsApp e ela diz como fazer o modelo.</p></details>
+        <details><summary>Como faço para agendar?<span aria-hidden="true">+</span></summary><p>Toque em Agendar, conte qual modelo você quer e combine o horário direto com ela.</p></details>
+      </div>
     </section>
 
     <section class="final" id="final">
-      <div class="faixa" aria-hidden="true"></div>
-      <h3>BORA TRANÇAR?</h3>
-      <a class="btn btn-ouro" href="#" data-zap>
-        <svg class="zap-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
-        Agendar pelo WhatsApp
-      </a>
-      <p class="rodape">© Barbosa Braids</p>
+      <h2 class="tit">BORA TRANÇAR?</h2>
+      <div class="rodape">
+        <span>© Barbosa Braids</span>
+        <span id="rod-extra" hidden></span>
+      </div>
     </section>
   </main>
-
-  <!-- WhatsApp flutuante (aparece ao rolar) -->
-  <a class="zap-flutuante" id="zap-flut" href="#" data-zap aria-label="Agendar pelo WhatsApp" tabindex="-1">
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#icone-zap"/></svg>
-  </a>
 
   <!-- ========== PAINEL DO TRABALHO ========== -->
   <div id="painel" class="painel" aria-hidden="true">

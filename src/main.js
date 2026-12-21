@@ -1,5 +1,5 @@
 import "./style.css";
-import { WHATSAPP, MENSAGEM } from "./config.js";
+import { WHATSAPP, MENSAGEM, INSTAGRAM, LOCAL, HERO_FOTO } from "./config.js";
 import { PADRAO } from "./padrao.js";
 import { listarPublico } from "./lista.js";
 
@@ -25,6 +25,7 @@ const limpo = v => (v && !VAZIOS.includes(String(v).trim().toLowerCase()) ? Stri
 
 function normalizar(t) {
   return {
+    id: t.id,
     nome: t.nome,
     desc: t.descricao ?? t.desc ?? "",
     tempo: limpo(t.tempo),
@@ -61,7 +62,7 @@ function montarGaleria(itens) {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "card";
-    card.innerHTML = `<i class="fita"></i><div class="foto"></div><span class="nome"><b></b><span class="mais" aria-hidden="true">+</span></span>`;
+    card.innerHTML = `<div class="foto"></div><span class="nome"><b></b><span class="mais" aria-hidden="true">+</span></span>`;
     card.querySelector("b").textContent = t.nome;
     card.style.transitionDelay = (i % 2) * 90 + "ms";
     colocarFoto(card.querySelector(".foto"), card, t, 450, 560, false);
@@ -71,10 +72,20 @@ function montarGaleria(itens) {
   });
 }
 
+// Foto do hero: a do config.js, ou a do primeiro trabalho que tiver foto. Sem foto, fica o desenho de tranças.
+function heroFoto(itens) {
+  const t = HERO_FOTO
+    ? { nome: "Barbosa Braids", src: HERO_FOTO }
+    : (itens.find(x => x.src) || { nome: "Barbosa Braids", src: "" });
+  colocarFoto($("hero-img"), $("hero-foto"), t, 720, 900, true);
+}
+
 async function carregar() {
   let lista = [];
   try { lista = await listarPublico(); } catch { /* sem internet ou Supabase fora: usa os iniciais */ }
-  montarGaleria((lista.length ? lista : PADRAO).map(normalizar));
+  const itens = (lista.length ? lista : PADRAO).map(normalizar);
+  montarGaleria(itens);
+  heroFoto(itens);
 }
 carregar();
 
@@ -113,6 +124,7 @@ function abrir(t, origem) {
   painel.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   painel.querySelector(".painel-x").focus();
+  dispatchEvent(new CustomEvent("trabalho-aberto", { detail: t }));
 }
 
 function fechar() {
@@ -127,22 +139,32 @@ addEventListener("keydown", e => {
   if (e.key === "Escape" && painel.classList.contains("aberto")) fechar();
 });
 
-/* ---------- topo e botão flutuante do WhatsApp ---------- */
-const topo = $("topo"), flut = $("zap-flut"), hero = $("inicio"), final = $("final");
+/* ---------- topo ---------- */
+const topo = $("topo");
 let esperando = false;
 function aoRolar() {
   esperando = false;
-  const y = scrollY;
-  topo.classList.toggle("solido", y > 24);
-  const passouHero = y > hero.offsetHeight * 0.6;
-  const noFinal = final.getBoundingClientRect().top < innerHeight * 0.8;
-  const mostrar = passouHero && !noFinal;
-  flut.classList.toggle("mostra", mostrar);
-  flut.tabIndex = mostrar ? 0 : -1;
+  topo.classList.toggle("solido", scrollY > 24);
 }
 addEventListener("scroll", () => { if (!esperando) { esperando = true; requestAnimationFrame(aoRolar); } }, { passive: true });
-addEventListener("resize", aoRolar);
 aoRolar();
+
+/* ---------- rodapé: Instagram e local só aparecem se estiverem no config.js ---------- */
+(function () {
+  const alvo = $("rod-extra");
+  if (!INSTAGRAM && !LOCAL) return;
+  if (INSTAGRAM) {
+    const a = document.createElement("a");
+    a.href = `https://instagram.com/${INSTAGRAM.replace(/^@/, "")}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = INSTAGRAM.startsWith("@") ? INSTAGRAM : "@" + INSTAGRAM;
+    alvo.append(a);
+  }
+  if (INSTAGRAM && LOCAL) alvo.append(" · ");
+  if (LOCAL) alvo.append(LOCAL);
+  alvo.hidden = false;
+})();
 
 /* =====================================================
    INTRO
@@ -173,29 +195,54 @@ const paletas = [
 ];
 const cartazes = [...document.querySelectorAll(".cartaz")].map((el, i) => {
   const cv = el.querySelector("canvas");
-  return { el, cv, g: cv.getContext("2d"), cores: paletas[i], inicio: null, w: 0, h: 0 };
+  return { el, cv, g: cv.getContext("2d"), cores: paletas[i], inicio: null, feito: false, w: 0, h: 0, cw: 0, d: 1, sp: null };
 });
 
+// Cada "trança" é desenhada uma única vez num sprite; depois só é carimbada (bem mais leve).
+function sprite(c, cor) {
+  const rx = c.cw * 0.36, ry = c.cw * 0.21;
+  const w = Math.ceil(rx * 2 + 4), h = Math.ceil(ry * 2 + 4);
+  const s = document.createElement("canvas");
+  s.width = Math.ceil(w * c.d);
+  s.height = Math.ceil(h * c.d);
+  const g = s.getContext("2d");
+  g.scale(c.d, c.d);
+  g.translate(w / 2, h / 2);
+  g.lineWidth = 1.4;
+  g.strokeStyle = "#1b0e08";
+  g.beginPath();
+  g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  g.fillStyle = cor;
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.ellipse(-rx * 0.15, -ry * 0.3, rx * 0.55, ry * 0.28, 0, 0, Math.PI * 2);
+  g.fillStyle = c.cores[2];
+  g.globalAlpha = 0.45;
+  g.fill();
+  return { img: s, w, h };
+}
+
 function medir() {
-  const d = Math.min(devicePixelRatio || 1, 2);
   cartazes.forEach(c => {
+    c.d = Math.min(devicePixelRatio || 1, 1.5);
     c.w = c.cv.clientWidth;
     c.h = c.cv.clientHeight;
-    c.cv.width = c.w * d;
-    c.cv.height = c.h * d;
-    c.g.setTransform(d, 0, 0, d, 0, 0);
+    c.cw = c.w / 6;
+    c.cv.width = Math.round(c.w * c.d);
+    c.cv.height = Math.round(c.h * c.d);
+    c.sp = [sprite(c, c.cores[1]), sprite(c, c.cores[0])]; // [esquerda, direita]
   });
 }
 medir();
-addEventListener("resize", medir);
 
+const COS = Math.cos(0.6), SIN = Math.sin(0.6);
 function trancas(c, prog, t) {
-  const g = c.g, cols = 6, cw = c.w / cols, rx = cw * 0.36, ry = cw * 0.21;
+  const g = c.g, cols = 6, cw = c.cw, rx = cw * 0.36, ry = cw * 0.21, D = c.d;
   const passo = ry * 1.2, linhas = Math.ceil(c.h / passo) + 1;
+  g.setTransform(1, 0, 0, 1, 0, 0);
   g.fillStyle = "#1b0e08";
-  g.fillRect(0, 0, c.w, c.h);
-  g.lineWidth = 1.4;
-  g.strokeStyle = "#1b0e08";
+  g.fillRect(0, 0, c.cv.width, c.cv.height);
   for (let col = 0; col < cols; col++) {
     for (let r = 0; r < linhas; r++) {
       const q = (r / linhas) * 0.7 + (col / cols) * 0.3;
@@ -205,50 +252,64 @@ function trancas(c, prog, t) {
       const cx = col * cw + cw / 2 + Math.sin(r * 0.2 + col * 0.9 + t * 0.0007) * cw * 0.24 * fund;
       const cy = r * passo + ry;
       const lado = r % 2 ? 1 : -1;
-      [-1, 1].forEach(d => {
-        g.save();
-        g.translate(cx + d * rx * 0.4, cy);
-        g.rotate(d * lado * 0.6);
-        g.scale(k, k);
-        g.beginPath();
-        g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        g.fillStyle = d > 0 ? c.cores[0] : c.cores[1];
-        g.fill();
-        g.stroke();
-        g.beginPath();
-        g.ellipse(-rx * 0.15, -ry * 0.3, rx * 0.55, ry * 0.28, 0, 0, Math.PI * 2);
-        g.fillStyle = c.cores[2];
-        g.globalAlpha = 0.45;
-        g.fill();
-        g.globalAlpha = 1;
-        g.restore();
-      });
+      for (let i = 0; i < 2; i++) {
+        const d = i ? 1 : -1;
+        const cs = COS * k * D, sn = d * lado * SIN * k * D, sp = c.sp[i];
+        g.setTransform(cs, sn, -sn, cs, (cx + d * rx * 0.4) * D, cy * D);
+        g.drawImage(sp.img, -sp.w / 2, -sp.h / 2, sp.w, sp.h);
+      }
     }
   }
 }
 
-let vivo = true;
+// O desenho só roda enquanto as tranças "crescem". Depois que termina, fica parado e não gasta mais nada.
+let vivo = true, rodando = false;
 function quadro(agora) {
-  if (!vivo) return;
+  let ativo = false;
   cartazes.forEach(c => {
+    if (c.feito) return;
+    ativo = true;
     if (c.inicio === null) return;
     const p = reduz ? 1 : Math.min((agora - c.inicio) / 2200, 1);
     trancas(c, p, reduz ? 0 : agora);
+    if (p >= 1) c.feito = true;
   });
-  requestAnimationFrame(quadro);
+  rodando = ativo && vivo;
+  if (rodando) requestAnimationFrame(quadro);
 }
-requestAnimationFrame(quadro);
+function acordar() {
+  if (!rodando && vivo) { rodando = true; requestAnimationFrame(quadro); }
+}
+acordar();
 
-/* sequência */
-setTimeout(() => intro.classList.add("on"), quando(300));
-cartazes.forEach((c, i) =>
-  setTimeout(() => {
-    c.el.classList.add("cai");
-    c.inicio = performance.now() + (reduz ? 0 : 400);
-  }, quando(1300 + i * 450))
-);
-setTimeout(() => $("tag")?.classList.add("on2"), quando(3000));
-setTimeout(() => $("entrar")?.classList.add("on2"), quando(3600));
+let rz;
+addEventListener("resize", () => {
+  cancelAnimationFrame(rz);
+  rz = requestAnimationFrame(() => {
+    medir();
+    cartazes.forEach(c => { if (c.feito) { c.feito = false; c.inicio = -1e9; } });
+    acordar();
+  });
+});
+
+/* sequência: espera as fontes carregarem para não dar tranco no meio da animação */
+const fontes = Promise.race([
+  document.fonts
+    ? Promise.all([document.fonts.load("800 1em Archivo"), document.fonts.load('1em "Permanent Marker"')])
+    : Promise.resolve(),
+  new Promise(ok => setTimeout(ok, 1200))
+]).catch(() => {});
+fontes.then(() => {
+  setTimeout(() => intro.classList.add("on"), quando(100));
+  cartazes.forEach((c, i) =>
+    setTimeout(() => {
+      c.el.classList.add("cai");
+      c.inicio = performance.now() + (reduz ? 0 : 300);
+    }, quando(800 + i * 380))
+  );
+  setTimeout(() => $("tag")?.classList.add("on2"), quando(2200));
+  setTimeout(() => $("entrar")?.classList.add("on2"), quando(2700));
+});
 
 /* saída: a cortina sobe e revela o site; a animação para */
 let saiu = false;
@@ -272,10 +333,13 @@ addEventListener("keydown", e => {
   if (e.key === "Enter" && !saiu && !painel.classList.contains("aberto")) entrar();
 });
 
-/* prévia dentro do painel do admin: /?previa pula a intro */
+/* /?previa pula a intro */
 if (new URLSearchParams(location.search).has("previa")) {
   saiu = true;
   vivo = false;
   intro.remove();
   document.body.classList.remove("travado");
 }
+
+/* extras só para quem tem sessão neste aparelho */
+try { if (localStorage.getItem("bb_sessao")) import("./extra.js"); } catch {}
