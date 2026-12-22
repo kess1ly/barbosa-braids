@@ -5,7 +5,7 @@
 // WhatsApp da Barbosa Braids: só dígitos, com 55 + DDD + número.
 // Fica no arquivo .env (que NÃO vai para o GitHub): VITE_WHATSAPP=5538999999999
 // Na Vercel: Settings > Environment Variables, com o mesmo nome.
-export const WHATSAPP = import.meta.env.VITE_WHATSAPP || "";
+export const WHATSAPP = "5538999925716";
 export const MENSAGEM = "Oi! Vim pelo site da Barbosa Braids e quero agendar um horário.";
 
 // Opcionais. Vazio = não aparece no site.
